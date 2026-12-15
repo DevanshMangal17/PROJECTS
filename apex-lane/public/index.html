@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#0a0618" />
+  <meta name="description" content="Apex Lane — a neon top-down arcade highway racer. Dodge traffic, grab nitro, chase your best score." />
+  <title>Apex Lane — Arcade Highway Racer</title>
+  <meta name="claude:search" content="A neon top-down arcade highway racing game drawn on an HTML5 canvas. Players switch between four lanes to dodge traffic, collect glowing coins and nitro boosts, and chase a high score. Works with keyboard arrows or on-screen touch buttons and swipes. Similar to classic endless car dodger games." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0618'/%3E%3Cpath d='M20 52 30 12h4l10 40h-7l-2-9h-6l-2 9z' fill='%232ef2ff'/%3E%3Cpath d='M30 37h4l-2-10z' fill='%230a0618'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- ── Header ───────────────────────────────────────── -->
+    <header class="topbar">
+      <div class="brand" aria-label="Apex Lane">
+        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 52 30 12h4l10 40h-7l-2-9h-6l-2 9z" fill="currentColor"/><path d="M30 37h4l-2-10z" fill="#0a0618"/></svg>
+        <span>APEX<b>LANE</b></span>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="admin-link admin-link-top" id="btn-admin-top">Admin</button>
+        <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        </button>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Mute sound" aria-pressed="false">
+          <svg class="ico-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <svg class="ico-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="m16 9 6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ── Game stage ───────────────────────────────────── -->
+    <main class="stage" id="stage">
+      <div class="screen" id="screen">
+        <canvas id="game" aria-label="Apex Lane game canvas" role="img"></canvas>
+
+        <!-- Live HUD -->
+        <div class="hud" id="hud" hidden>
+          <div class="hud-top">
+            <div class="hud-score">
+              <span class="hud-label">Score</span>
+              <span id="hud-score" class="hud-big">0</span>
+            </div>
+            <div class="hud-best">
+              <span class="hud-label">Best</span>
+              <span id="hud-best">0</span>
+            </div>
+          </div>
+          <div class="hud-chips">
+            <span class="chip"><b id="hud-speed">0</b> km/h</span>
+            <span class="chip"><b id="hud-dist">0.00</b> km</span>
+            <span class="chip chip-mult" id="hud-mult">×1.0</span>
+          </div>
+          <div class="nitro-bar" id="nitro-bar" aria-hidden="true"><span id="hud-nitro"></span></div>
+        </div>
+
+        <!-- Start screen -->
+        <section class="overlay" id="screen-start" aria-labelledby="start-title">
+          <div class="panel start-panel">
+            <h1 id="start-title" class="title">APEX<span>LANE</span></h1>
+            <p class="tagline">Dodge traffic. Grab nitro. Own the fast lane.</p>
+
+            <div class="tier-picker" role="radiogroup" aria-label="Choose your car tier">
+              <button type="button" class="tier" role="radio" data-tier="Street" aria-checked="true">
+                <span class="tier-swatch street"></span><span class="tier-name">Street</span><span class="tier-stat">×1.0 pts</span>
+              </button>
+              <button type="button" class="tier" role="radio" data-tier="Sport" aria-checked="false">
+                <span class="tier-swatch sport"></span><span class="tier-name">Sport</span><span class="tier-stat">×1.25 · +15% spd</span>
+              </button>
+              <button type="button" class="tier" role="radio" data-tier="Hyper" aria-checked="false">
+                <span class="tier-swatch hyper"></span><span class="tier-name">Hyper</span><span class="tier-stat">×1.6 · +30% spd</span>
+              </button>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-xl" id="btn-start">Start Race</button>
+
+            <div class="legend">
+              <span><i class="dot coin"></i>Coin +100 &amp; combo up to ×3</span>
+              <span><i class="dot nitro"></i>Nitro ×2 score for 6s</span>
+            </div>
+            <p class="controls-hint desktop-only">← → or A / D to switch lanes · P to pause</p>
+            <p class="controls-hint touch-only">Tap the arrows, tap either side, or swipe</p>
+            <p class="local-best">Local best: <b id="start-best">0</b></p>
+          </div>
+        </section>
+
+        <!-- Pause -->
+        <section class="overlay" id="screen-pause" hidden>
+          <div class="panel small-panel">
+            <h2>Paused</h2>
+            <button type="button" class="btn btn-primary" id="btn-resume">Resume</button>
+            <button type="button" class="btn btn-ghost" id="btn-quit">Quit to menu</button>
+          </div>
+        </section>
+
+        <!-- Game over + submission -->
+        <section class="overlay" id="screen-over" hidden aria-labelledby="over-title">
+          <div class="panel over-panel">
+            <h2 id="over-title" class="over-title">Game Over</h2>
+            <div class="new-best" id="new-best" hidden>★ New personal best!</div>
+            <div class="final-score"><span class="hud-label">Final score</span><span id="over-score">0</span></div>
+            <dl class="stats">
+              <div><dt>Distance</dt><dd id="over-dist">0.00 km</dd></div>
+              <div><dt>Top speed</dt><dd id="over-speed">0 km/h</dd></div>
+              <div><dt>Coins</dt><dd id="over-coins">0</dd></div>
+              <div><dt>Best</dt><dd id="over-best">0</dd></div>
+            </dl>
+
+            <form id="run-form" class="run-form" novalidate>
+              <label class="field">
+                <span>Driver Name / Nickname <em>*</em></span>
+                <input id="f-name" name="driverName" type="text" maxlength="24" required autocomplete="nickname" placeholder="e.g. NeonDrifter" />
+                <small class="field-meta"><span class="field-error" id="err-name"></span><span><span id="name-count">0</span>/24</span></small>
+              </label>
+              <label class="field">
+                <span>Car Tier</span>
+                <select id="f-tier" name="carTier">
+                  <option value="Street">Street (×1.0)</option>
+                  <option value="Sport">Sport (×1.25)</option>
+                  <option value="Hyper">Hyper (×1.6)</option>
+                </select>
+                <small class="field-meta"><span>Pre-set to the car you raced. Also sets your next race.</span></small>
+              </label>
+              <label class="field">
+                <span>Short Shoutout / Note <em class="opt">optional</em></span>
+                <input id="f-note" name="note" type="text" maxlength="120" placeholder="GG, see you on the leaderboard" />
+                <small class="field-meta"><span></span><span><span id="note-count">0</span>/120</span></small>
+              </label>
+
+              <div class="form-status" id="form-status" role="status" aria-live="polite"></div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="btn-submit">Submit Run</button>
+                <button type="button" class="btn btn-accent" id="btn-again">Race Again</button>
+              </div>
+              <button type="button" class="link-btn" id="btn-menu">Change car / main menu</button>
+            </form>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ── Mobile touch controls ────────────────────────── -->
+    <div class="touch-controls" id="touch-controls">
+      <button type="button" class="touch-btn" id="btn-left" aria-label="Steer left">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" class="touch-btn" id="btn-right" aria-label="Steer right">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <footer class="footer">
+      <span>© <span id="year"></span> Apex Lane · All graphics &amp; sound generated in code</span>
+      <button type="button" class="admin-link" id="btn-admin">Admin</button>
+    </footer>
+  </div>
+
+  <!-- ── Admin panel (private) ───────────────────────────── -->
+  <div class="admin-panel" id="admin-panel" hidden role="dialog" aria-modal="true" aria-labelledby="admin-title">
+    <div class="admin-inner">
+      <header class="admin-head">
+        <div>
+          <h2 id="admin-title">Admin Dashboard</h2>
+          <p class="admin-who" id="admin-who"></p>
+        </div>
+        <button type="button" class="icon-btn" id="admin-close" aria-label="Close admin panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+
+      <div class="admin-view" id="admin-loading">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Connecting…</p>
+      </div>
+
+      <div class="admin-view" id="admin-config" hidden>
+        <div class="notice warn">
+          <h3>Firebase isn't configured</h3>
+          <p>Add your project keys to <code>public/js/firebase-config.js</code>, set <code>ADMIN_EMAIL</code>, and deploy <code>firestore.rules</code>. See README.md.</p>
+        </div>
+      </div>
+
+      <div class="admin-view" id="admin-signin" hidden>
+        <div class="notice">
+          <h3>Restricted area</h3>
+          <p>Sign in with the authorised Google account to view submitted runs.</p>
+          <button type="button" class="btn btn-google" id="admin-signin-btn">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+            Sign in with Google
+          </button>
+          <p class="form-status" id="admin-signin-status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="admin-view" id="admin-denied" hidden>
+        <div class="notice danger">
+          <h3>Unauthorized Admin Account</h3>
+          <p><b id="admin-denied-email"></b> is not permitted to access this dashboard.</p>
+          <button type="button" class="btn btn-ghost" id="admin-denied-signout">Sign Out</button>
+        </div>
+      </div>
+
+      <div class="admin-view" id="admin-dash" hidden>
+        <div class="kpis">
+          <div class="kpi"><span class="kpi-label">Total Runs</span><span class="kpi-val" id="kpi-total">0</span><span class="kpi-sub" id="kpi-total-sub">—</span></div>
+          <div class="kpi"><span class="kpi-label">Top Score</span><span class="kpi-val" id="kpi-top">0</span><span class="kpi-sub" id="kpi-top-sub">—</span></div>
+          <div class="kpi"><span class="kpi-label">Most Popular Car Tier</span><span class="kpi-val" id="kpi-tier">—</span><span class="kpi-sub" id="kpi-tier-sub">—</span></div>
+        </div>
+
+        <div class="admin-toolbar">
+          <input type="search" id="admin-search" placeholder="Search driver, tier or note…" aria-label="Search runs" />
+          <span class="admin-count" id="admin-count">0 runs</span>
+          <div class="admin-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="admin-refresh">Refresh</button>
+            <button type="button" class="btn btn-accent btn-sm" id="admin-export">Export CSV</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="admin-signout">Sign Out</button>
+          </div>
+        </div>
+        <p class="form-status" id="admin-status" role="status" aria-live="polite"></p>
+
+        <div class="table-wrap">
+          <table class="runs-table">
+            <thead>
+              <tr>
+                <th><button type="button" data-sort="driverName">Driver Name<i></i></button></th>
+                <th class="num"><button type="button" data-sort="score">Score<i></i></button></th>
+                <th><button type="button" data-sort="carTier">Car Tier<i></i></button></th>
+                <th><button type="button" data-sort="note">Note<i></i></button></th>
+                <th><button type="button" data-sort="createdAt">Timestamp<i></i></button></th>
+                <th class="act"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="runs-body"></tbody>
+          </table>
+          <p class="empty" id="runs-empty" hidden>No runs match.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

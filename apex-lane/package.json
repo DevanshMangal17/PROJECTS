@@ -1,0 +1,17 @@
+{
+  "name": "apex-lane",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Apex Lane: top-down HTML5 Canvas arcade racer with a private Firebase admin dashboard",
+  "type": "module",
+  "scripts": {
+    "serve": "firebase emulators:start --only hosting",
+    "test:rules": "firebase emulators:exec --only firestore \"node tests/rules.test.mjs firestore.rules\"",
+    "deploy": "firebase deploy --only hosting,firestore:rules"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^3.0.0",
+    "firebase": "^10.12.2",
+    "firebase-tools": "^13.0.0"
+  }
+}
