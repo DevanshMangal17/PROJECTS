@@ -1,4 +1,5 @@
-import { Game, TIERS } from "./game.js";
+import { Game, TIERS, CREATOR } from "./game.js";
+import { isFirebaseConfigured } from "./firebase.js";
 import { Sfx } from "./audio.js";
 import { RunSubmission, cleanText, validateRun, friendlyError, MAX_NAME, MAX_NOTE } from "./submit.js";
 import { initAdmin, openAdmin, isAdminOpen } from "./admin.js";
@@ -381,4 +382,26 @@ for (const btn of [ui.btnAdmin, $("btn-admin-top")]) {
 }
 
 $("year").textContent = String(new Date().getFullYear());
+
+// ── Creator credit (hard-wired from game.js; re-added if removed from the markup) ──
+for (const el of document.querySelectorAll("[data-creator]")) el.textContent = CREATOR;
+if (!ui.start.querySelector(".credit")) {
+  const p = document.createElement("p");
+  p.className = "credit";
+  p.innerHTML = "Created by <b></b>";
+  p.querySelector("b").textContent = CREATOR;
+  ui.start.querySelector(".title").after(p);
+}
+
+// ── Offline mode: without Firebase keys the game is play-only (no form, no Admin link) ──
+const ONLINE = isFirebaseConfigured();
+if (!ONLINE) {
+  ui.form.classList.add("offline");
+  const note = document.createElement("p");
+  note.className = "offline-note";
+  note.textContent = "Your best score is saved on this device.";
+  ui.form.prepend(note);
+  ui.btnAdmin.hidden = true;
+  $("btn-admin-top").hidden = true;
+}
 showOnly(ui.start);

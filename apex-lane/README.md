@@ -1,5 +1,9 @@
 # Apex Lane
 
+**Created by Devansh Mangal.** A neon top-down arcade highway racer.
+
+**Play now:** https://devanshmangal17.github.io/games/apex-lane/
+
 A neon top-down HTML5 Canvas highway racer for the public, plus a private in-app Admin Dashboard that only one Google account can open.
 
 - **No build step.** Plain HTML, CSS and ES modules. The Firebase JS SDK v10.12.2 loads from Google's CDN.
@@ -27,7 +31,8 @@ apex-lane/
 ├── firestore.indexes.json
 ├── firebase.json              Hosting + Firestore config
 ├── .firebaserc                ← ★ EDIT: your project ID
-├── tests/rules.test.mjs       34 security-rule tests (Firestore emulator)
+├── tests/                    34 security-rule tests (Firestore emulator)
+├── build.mjs                 copies public/ → dist/ for GitHub Pages
 └── package.json
 ```
 
@@ -52,7 +57,9 @@ apex-lane/
 
 > The Firebase web config is **not a secret**. Every visitor's browser needs it. Security comes entirely from `firestore.rules`.
 
-**Local preview:** run `firebase emulators:start --only hosting` and open <http://localhost:5000>. Opening `index.html` directly from disk will not work because ES modules need a web server. Google sign-in works on `localhost`.
+**GitHub Pages:** the public link above is built from this folder by the games repo's Pages workflow. Until you paste Firebase keys into `firebase-config.js`, the game runs in play-only mode: no submission form and no Admin link. Once keys are in, add `devanshmangal17.github.io` under *Authentication → Settings → Authorized domains* so admin sign-in works there.
+
+**Local preview:** run `npm run serve` and open <http://localhost:8000>, or run `firebase emulators:start --only hosting` and open <http://localhost:5000>. Opening `index.html` directly from disk will not work because ES modules need a web server. Google sign-in works on `localhost`.
 
 ## 3. How the game works
 
@@ -98,8 +105,9 @@ The admin email check in `admin.js` only decides what the UI shows. The **rules*
 
 **Run the rule tests** (needs Java 11+):
 ```bash
+cd tests
 npm install
-npm run test:rules      # 34 tests: valid and invalid creates, public reads blocked, admin access
+npm test                # 34 tests: valid and invalid creates, public reads blocked, admin access
 ```
 The tests read the email from `firestore.rules`. If you change the placeholder, also update `ADMIN` at the top of `tests/rules.test.mjs`.
 
@@ -114,3 +122,4 @@ The tests read the email from `firestore.rules`. If you change the placeholder, 
 - **Difficulty:** in `game.js`, change `_update()` (the speed curve) and `_spawnRow()` (density and gaps).
 - **Colours and tiers:** change `TIERS` and `TRAFFIC_COLORS` in `game.js`, and the CSS variables in `styles.css`.
 - **SDK version:** change `FIREBASE_SDK_VERSION` in `firebase-config.js`.
+- **Creator credit:** `CREATOR` in `game.js` sets the name shown on the start screen, in the race-start splash, in the roadside watermark and on the Game Over card.

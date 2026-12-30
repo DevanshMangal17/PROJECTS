@@ -3,6 +3,10 @@
 
 export const W = 450; // logical width  (all game math uses these units)
 export const H = 800; // logical height
+// Creator credit — drawn into the canvas itself (start splash + roadside watermark).
+export const CREATOR = "DEVANSH MANGAL";
+const CREDIT_SECS = 3.2;
+
 const LANES = 4;
 const ROAD_X = 45;
 const ROAD_W = 360;
@@ -368,6 +372,16 @@ export class Game {
     g.fillRect(ROAD_X + 4, 0, 3, H);
     g.fillRect(ROAD_X + ROAD_W - 7, 0, 3, H);
     g.restore();
+    // permanent roadside credit watermark (left shoulder, reads bottom → top)
+    g.save();
+    g.translate(8, H - 24);
+    g.rotate(-Math.PI / 2);
+    if ("letterSpacing" in g) g.letterSpacing = "2px";
+    g.font = "700 11px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
+    g.textBaseline = "middle";
+    g.fillStyle = "rgba(255,255,255,0.34)";
+    g.fillText("CREATED BY " + CREATOR, 0, 0);
+    g.restore();
     this.bgLayer = c;
   }
 
@@ -397,6 +411,7 @@ export class Game {
     this.shake = 0;
     this.crashTimer = 0;
     this.speedLines = [];
+    this.creditT = CREDIT_SECS; // splash hidden until a race starts
   }
 
   setTier(t) {
@@ -407,6 +422,7 @@ export class Game {
   start() {
     this._reset();
     this.state = "running";
+    this.creditT = 0; // show "Created by" splash for the first seconds of every race
     this.sfx.unlock();
     this.sfx.start();
     this.sfx.startEngine();
@@ -491,6 +507,7 @@ export class Game {
 
     // running
     this.elapsed += dt;
+    if (this.creditT < CREDIT_SECS) this.creditT += dt;
     const t = this.elapsed;
     const d = clamp(t / 120, 0, 1); // difficulty 0 → 1 over two minutes
     const base = 420 * (1 + 1.4 * (1 - Math.exp(-t / 60))) * tier.speed;
@@ -860,5 +877,44 @@ export class Game {
       g.fillStyle = `rgba(46,242,255,${0.05 + 0.03 * Math.sin(this.elapsed * 20)})`;
       g.fillRect(0, 0, W, H);
     }
+
+    // race-start credit splash
+    if (this.creditT < CREDIT_SECS && (this.state === "running" || this.state === "paused")) {
+      const t = this.creditT;
+      const a = Math.min(1, t / 0.3, (CREDIT_SECS - t) / 0.6);
+      this._drawCredit(Math.max(0, a), 1 + Math.max(0, 0.3 - t) * 0.4);
+    }
+  }
+
+  _drawCredit(alpha, scale) {
+    const g = this.ctx;
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(W / 2, 290);
+    g.scale(scale, scale);
+    g.fillStyle = "rgba(10,6,24,0.78)";
+    rr(g, -170, -54, 340, 108, 18);
+    g.fill();
+    g.strokeStyle = "rgba(46,242,255,0.7)";
+    g.lineWidth = 2;
+    g.stroke();
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    if ("letterSpacing" in g) g.letterSpacing = "4px";
+    g.font = "700 13px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
+    g.fillStyle = "#c9c2ea";
+    g.fillText("CREATED BY", 0, -24);
+    if ("letterSpacing" in g) g.letterSpacing = "2px";
+    g.font = "italic 900 31px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
+    g.shadowColor = "#2ef2ff";
+    g.shadowBlur = 16;
+    g.fillStyle = "#ffffff";
+    g.fillText(CREATOR, 0, 10);
+    g.shadowBlur = 0;
+    if ("letterSpacing" in g) g.letterSpacing = "3px";
+    g.font = "800 12px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
+    g.fillStyle = "#ff2ea6";
+    g.fillText("APEX LANE", 0, 38);
+    g.restore();
   }
 }
